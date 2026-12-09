@@ -54,6 +54,6 @@ test("scheduled runner surfaces the curated job error and exits unsuccessfully",
   const child = spawnSync(process.execPath, ["--input-type=module", "-e", `
     globalThis.fetch = async () => Response.json({ error: "Google sign-in failed: Connection or request timed out." }, { status: 502 });
     await import("./scripts/sync-google-sheets.mjs");
-  `], { encoding: "utf8", env: { CRON_SECRET: "synthetic" } });
+  `], { encoding: "utf8", env: { NODE_ENV: "test", CRON_SECRET: "synthetic" } });
   assert.equal(child.status, 1); assert.match(child.stderr, /HTTP 502.*Google sign-in failed.*timed out/);
 });
