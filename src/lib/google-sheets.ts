@@ -1,4 +1,4 @@
-import { JWT } from "google-auth-library";
+import { createSheetsAuth, googleFailure } from "./sheets-transport";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { buildSheetsBatch, GoogleSheet, ReportTab, retryAfterMs, SheetsError } from "@/lib/sheets-report";
@@ -19,10 +19,10 @@ export interface SheetsTransport {
 function googleTransport(): SheetsTransport {
   const credentials = sheetsCredentials();
   if (!credentials.configured || !credentials.email) throw new SheetsError("Google credentials are not configured. Ask the operator to add the service-account settings in Coolify.", 503);
-  const auth = new JWT({ email: credentials.email, key: process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY!.replace(/\\n/g, "\n"),
-    scopes: ["https://www.googleapis.com/auth/spreadsheets"], transporterOptions: { timeout: 15000, retry: false } });
+  const auth = createSheetsAuth(credentials.email, process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY!.replace(/\\n/g, "\n"));
   return {
     async read(id) {
+      try { await auth.authorize(); } catch (error) { throw googleFailure("Google sign-in", error); }
       const response = await auth.request<{ sheets?: GoogleSheet[] }>({ url: `https://sheets.googleapis.com/v4/spreadsheets/${id}`, params: { fields: "sheets(properties(sheetId,title,gridProperties(rowCount,columnCount)),developerMetadata(metadataKey,metadataValue))" }, timeout: 20000, retry: false });
       return response.data.sheets ?? [];
     },
@@ -30,14 +30,6 @@ function googleTransport(): SheetsTransport {
       await auth.request({ url: `https://sheets.googleapis.com/v4/spreadsheets/${id}:batchUpdate`, method: "POST", data, timeout: 60000, retry: false });
     }
   };
-}
-function safeSyncError(error: unknown) {
-  if (error instanceof SheetsError) return error.message;
-  const status = (error as { response?: { status?: number } })?.response?.status;
-  if (status === 403 || status === 404) return "Google denied access. Check the spreadsheet link, share it with the displayed service-account email as Editor, and enable the Sheets API.";
-  if (status === 401) return "Google authentication failed. Ask the operator to check or rotate the service-account credentials.";
-  if (status === 429) return "Google rate limit reached. The next scheduled run will retry automatically.";
-  return "Sync could not be confirmed. Check Google access and connectivity, then retry. The previous successful snapshot remains the last verified report.";
 }
 export async function ensureSheetsState() {
   return prisma.googleSheetsSync.upsert({ where: { id: SHEETS_SYNC_ID }, create: { id: SHEETS_SYNC_ID }, update: {} });
@@ -56,23 +48,29 @@ export async function syncGoogleSheets(options: { manual?: boolean; transport?: 
   if (!acquired.count) return { skipped: "busy" as const };
   try {
     const transport = options.transport ?? googleTransport();
-    const tabs = await (options.snapshot ?? sheetsSnapshot)();
-    const existing = await transport.read(state.spreadsheetId);
+    const tabs = await (options.snapshot ?? sheetsSnapshot)().catch(error => {
+      throw error instanceof SheetsError ? error : new SheetsError("Could not read the reporting snapshot from the application database.", 500);
+    });
+    const existing = await transport.read(state.spreadsheetId).catch(error => {
+      throw error instanceof SheetsError ? error : googleFailure("Workbook metadata read", error);
+    });
     const batch = buildSheetsBatch(tabs, existing);
     const stillOwned = await prisma.googleSheetsSync.count({ where: { id: state.id, enabled: true, version: state.version, leaseToken: token, leaseUntil: { gt: new Date(Date.now() + 90000) } } });
     if (!stillOwned) throw new SheetsError("Sync lease expired before delivery. Retry from the app.", 409);
     // A single atomic batch replaces only integration-owned tabs, including their stale rows.
-    await transport.write(state.spreadsheetId, batch);
+    await transport.write(state.spreadsheetId, batch).catch(error => {
+      throw error instanceof SheetsError ? error : googleFailure("Workbook update", error);
+    });
     const counts = Object.fromEntries(tabs.filter((tab) => tab.key !== "readme").map((tab) => [tab.key, tab.rows.length]));
     await prisma.googleSheetsSync.updateMany({ where: { id: state.id, leaseToken: token }, data: { lastSuccessAt: new Date(), failureCount: 0, lastError: null, lastRowCounts: counts,
       // Align to the next five-minute slot, rather than skipping a cron tick by a few seconds.
       nextAttemptAt: new Date((Math.floor(Date.now() / SHEETS_INTERVAL_MS) + 1) * SHEETS_INTERVAL_MS), leaseToken: null, leaseUntil: null } });
     return { synced: true as const, counts };
   } catch (error) {
-    const message = safeSyncError(error);
+    const message = error instanceof SheetsError ? error.message : "Could not confirm sync state in the application database. Check the last verified export.";
     await prisma.googleSheetsSync.updateMany({ where: { id: state.id, leaseToken: token }, data: {
       failureCount: { increment: 1 }, lastError: message, nextAttemptAt: new Date(Date.now() + retryAfterMs(state.failureCount + 1)), leaseToken: null, leaseUntil: null
     } });
-    throw new SheetsError(message, error instanceof SheetsError ? error.status : 502);
+    throw new SheetsError(message, error instanceof SheetsError ? error.status : 500);
   }
 }

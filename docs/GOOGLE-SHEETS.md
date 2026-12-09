@@ -108,6 +108,14 @@ explains task execution and history.
 - Retries use increasing delays of 5, 10, 20, 40, then 60 minutes, checked by the
   scheduled job. Manual sync can retry sooner (rate limited). An outage never
   blocks normal booking writes.
+- Direct Google HTTPS connections allow 1,500 ms per address-family attempt
+  during both OAuth and Sheets calls. Configured outbound proxies retain their
+  normal transport. Overall timeouts remain 15 seconds for authentication,
+  20 seconds for workbook metadata and 60 seconds for the atomic update.
+- The admin status and failed scheduled-task output identify sign-in, metadata
+  and update failures without logging provider payloads or credentials. A
+  successful backoff skip is not an export. To verify delivery, compare the
+  Readme tab's snapshot timestamp with the last successful scheduled refresh.
 - A complete batch over 2 MB, an excessively long cell, or more than 50,000 rows
   in any source report fails before delivery. For a larger deployment, extend
   the export pipeline deliberately; do not drop history to hide the error.
