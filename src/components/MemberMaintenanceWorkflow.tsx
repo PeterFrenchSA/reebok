@@ -219,10 +219,7 @@ export function MemberMaintenanceWorkflow() {
             <label htmlFor="member-task-estimate">Estimated Cost</label>
             <input id="member-task-estimate" type="number" step="0.01" min="0" value={form.estimatedCost} onChange={(event) => setForm((c) => ({ ...c, estimatedCost: event.target.value }))} />
           </div>
-          <div className="field">
-            <label htmlFor="member-task-doc">Supporting Document URL</label>
-            <input id="member-task-doc" value={form.invoiceFileUrl} onChange={(event) => setForm((c) => ({ ...c, invoiceFileUrl: event.target.value }))} />
-          </div>
+
         </div>
         <div className="field">
           <label htmlFor="member-task-description">Description</label>

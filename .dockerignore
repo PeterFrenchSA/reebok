@@ -13,3 +13,7 @@ backups
 *.tar.gz
 .DS_Store
 *.tsbuildinfo
+
+.private-uploads
+**/* 2.*
+output/

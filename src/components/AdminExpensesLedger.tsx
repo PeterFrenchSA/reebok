@@ -338,14 +338,7 @@ export function AdminExpensesLedger() {
             onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
           />
         </div>
-        <div className="field">
-          <label htmlFor="expense-invoice-url">Invoice / Proof URL</label>
-          <input
-            id="expense-invoice-url"
-            value={form.invoiceFileUrl}
-            onChange={(event) => setForm((current) => ({ ...current, invoiceFileUrl: event.target.value }))}
-          />
-        </div>
+
         <div className="field">
           <label htmlFor="expense-invoice-upload">Upload Invoice / Supporting Document</label>
           <input

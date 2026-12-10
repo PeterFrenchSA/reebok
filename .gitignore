@@ -12,3 +12,5 @@ coverage
 *.log
 prisma/dev.db
 public/uploads
+
+.private-uploads/

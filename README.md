@@ -293,7 +293,7 @@ Header-based fallback (`x-user-id`, `x-user-role`) is now development-only and m
 
 - Set `SESSION_SECRET` to a strong non-placeholder value in production.
 - Set `CRON_SECRET` in production before calling `POST /api/jobs/subscription-reminders`.
-- Uploaded support files are intentionally limited to common document and image types because they are served from `public/uploads`.
+- Uploaded support files are intentionally limited to common document and image types and served from private, record-authorized storage. See [the Release 1 cutover](docs/RELEASE-1.md).
 
 ## Payment Gateway Note
 

@@ -17,7 +17,7 @@ from reportlab.platypus import Paragraph, Table, TableStyle
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output/pdf"
-REVIEWED = "14 November 2026"
+REVIEWED = "10 December 2026"
 SITE = "https://reebok.williamson.co.za"
 WORKBOOK = "https://docs.google.com/spreadsheets/d/1-F5tjpaoJ-crDS6FDkPx2xXd3iZI-QFEF3deeB9CsnQ/edit"
 W, H = 595.276, 841.89
@@ -243,7 +243,7 @@ def member_tutorial():
     g.p("You can change your choice while voting is open; it replaces your earlier choice. Director-only polls are not visible to members. The tool does not apply quorum, share weighting or binding-outcome rules.")
     g.section("Before arrival and after your stay")
     g.p(f"Open {link('Useful info & feedback', '/guest')} for the admin-maintained notice board and important numbers. Expand <b>Tell us about your stay</b> to leave a rating and message, optionally linked to your booking. Member/guest submissions await moderation before public display.")
-    g.note("Keep family information safe", "Uploaded documents are accessible to anyone with their file URL. Do not upload passwords, identity documents or unredacted financial details. Keep booking-management and Telegram-linking links out of family group chats.", caution=True)
+    g.note("Keep family information safe", "After the private-storage rollout, documents require access to the linked record. Do not upload passwords, identity documents or unredacted financial details. Keep booking-management and Telegram-linking links out of family group chats.", caution=True)
     g.section("Optional connections and practical limits")
     g.p("<b>Telegram, when the bot is configured:</b> open <b>Connect Telegram</b>, generate your personal link and press Start within ten minutes. Use /availability in private chat. It checks availability only; booking, editing and approval still happen on the website. WhatsApp is not implemented.")
     g.p("<b>Google Sheets:</b> reporting is live, but workbook access is separately controlled by its owner. It contains financial information, so ordinary member access to the app does not imply access to the workbook. Sheet edits do not update the app.")
@@ -304,7 +304,7 @@ def admin_tutorial():
     g.p("For a new expense import, use the field names from an exported ledger. Recognised fields include <b>title, category, description, supplier, invoiceNumber, amount, currency, serviceDate, dueDate, paidDate</b>. Use plain numeric amounts and unambiguous YYYY-MM-DD dates; verify totals and dates after import.")
     g.section("Money and document safety")
     g.p("Keep accommodation pricing separate from monthly contributions. A booking estimate is not income received, and approval is not a receipt. Payment-method labels do not prove a live payment gateway. Changing a subscription default does not update all individual subscriptions.")
-    g.p("Uploads are accessible to anyone with the file URL. Redact confidential details before attaching invoices or warranty documents. Never upload passwords, private keys, identity documents or unredacted bank statements.", "small")
+    g.p("After the private-storage rollout, a file link alone does not grant access. Redact confidential details before attaching invoices or warranty documents. Never upload passwords, private keys, identity documents or unredacted bank statements.", "small")
 
     g.page("Use the shared reporting workbook", "Admin menu > Google Sheets | Live and verified on 14 November 2026; scheduled every five minutes.")
     g.note("The app is the source of truth", "This is a one-way app-to-Google reporting copy. Make booking and finance changes in the app. Editing a managed Google tab does not update the app and your edits will be replaced on the next successful sync.")

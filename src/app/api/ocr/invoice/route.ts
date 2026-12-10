@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
       currency: extraction.currency ?? "ZAR",
       serviceDate: extraction.invoiceDate ? new Date(extraction.invoiceDate) : undefined,
       dueDate: extraction.dueDate ? new Date(extraction.dueDate) : undefined,
-      invoiceFileUrl: parsed.data.imageUrl,
+      // The OCR source is not a managed attachment; upload the original via Expenses.
       ocrData: extraction as Prisma.InputJsonValue,
       createdById: user.id
     }

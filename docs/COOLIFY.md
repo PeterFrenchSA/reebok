@@ -31,7 +31,7 @@ and upload volumes, and do not repeat first-install or reset steps for updates.
 - Build with the root Dockerfile; internal HTTP port 3000, no public host port.
 - Health check: HTTP `127.0.0.1:3000/api/health` (also verifies PostgreSQL access).
 - Preserve the existing private Coolify PostgreSQL database and its credentials.
-- Preserve the persistent volume at `/app/public/uploads`, owned by UID/GID 1000.
+- Release 1 changes the uploads mount. Follow [the private document cutover](RELEASE-1.md) before deploying this or a later image. Preserve the old volume offline; mount a new private volume at `/app/private-uploads` (UID/GID 1000).
 - Keep one application instance while rate limiting remains process-local.
 - Set `DATABASE_URL`, `SESSION_SECRET`, `CRON_SECRET`, `APP_BASE_URL`, and
   `APP_RELEASE` as runtime-only variables in Coolify. Generate strong secrets.

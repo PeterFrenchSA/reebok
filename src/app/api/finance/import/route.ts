@@ -1,3 +1,4 @@
+import { boundedBody, BodyTooLarge } from "@/lib/bounded-body";
 import { assertReservation, BookingRuleError, withBookingLock } from "@/lib/availability";
 import { BookingScope, BookingSource, BookingStatus, ExpenseCategory, PaymentMethod, PaymentStatus } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
@@ -43,16 +44,24 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Finance import/export permission required" }, { status: 403 });
   }
 
-  const body = await req.json();
+  let body: unknown;
+  try { body = JSON.parse(new TextDecoder().decode(await boundedBody(req, 7 * 1024 * 1024))); }
+  catch (e) { return NextResponse.json({ error: "Invalid import or file exceeds the request limit." }, { status: e instanceof BodyTooLarge ? 413 : 400 }); }
   const parsed = importSchema.safeParse(body);
 
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  const rows = await parseRows(parsed.data);
+  let rows: Array<Record<string, unknown>>;
+  try { rows = await parseRows(parsed.data); } catch { return NextResponse.json({ error: "Invalid file or workbook exceeds import limits." }, { status: 400 }); }
+  if (rows.length > 5000) return NextResponse.json({ error: "Import at most 5,000 rows at once." }, { status: 400 });
   if (rows.length === 0) {
     return NextResponse.json({ imported: 0 });
+  }
+
+  if (parsed.data.entity === "payments" && rows.some(row => row.proofFileUrl)) {
+    return NextResponse.json({ error: "Payment imports cannot reassign proof documents. Remove the proofFileUrl column before importing." }, { status: 400 });
   }
 
   let imported = 0;
@@ -159,7 +168,6 @@ export async function POST(req: NextRequest) {
           method: safeMethod,
           status: safeStatus,
           reference: row.reference ? String(row.reference) : undefined,
-          proofFileUrl: row.proofFileUrl ? String(row.proofFileUrl) : undefined,
           paidAt: parseDate(row.paidAt) ?? undefined,
           gatewayProvider: row.gatewayProvider ? String(row.gatewayProvider) : undefined
         }

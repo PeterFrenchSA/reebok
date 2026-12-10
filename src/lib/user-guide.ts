@@ -127,7 +127,7 @@ export const guideSections: GuideSection[] = [
       "Use task document fields for invoices or supporting evidence. Review Completed / Rejected Tasks when following up on earlier work.",
       "In Asset Management, add or update the asset record, condition/status and warranty details, and link useful warranty or purchase documentation. Members can consult the asset registry."
     ],
-    caution: "Uploaded files are currently reachable by anyone with the file URL. Do not upload identity documents, unredacted bank details, passwords or sensitive invoices. Use a separate secure channel for confidential evidence. For urgent safety issues, contact the house team directly."
+    caution: "Uploaded files require access to the linked record. Finance evidence is restricted; asset warranties are shared with members. Do not upload identity documents, unredacted bank details, passwords or sensitive invoices. Use a separate secure channel for confidential evidence. For urgent safety issues, contact the house team directly."
   },
   {
     id: "decisions", title: "Propose decisions and vote", audience: "Members and admins",

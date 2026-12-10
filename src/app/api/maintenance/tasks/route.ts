@@ -1,3 +1,4 @@
+import { writeAttached } from "@/lib/documents";
 import { MaintenancePriority, MaintenanceStatus } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -8,7 +9,10 @@ import { hasPermission } from "@/lib/rbac";
 const documentUrlSchema = z
   .string()
   .max(2048)
-  .refine((value) => value.startsWith("/") || /^https?:\/\//.test(value), "Document URL must be absolute or root-relative.");
+  .refine(
+    (value) => value.startsWith("/") || /^https?:\/\//.test(value),
+    "Document URL must be absolute or root-relative."
+  );
 
 const createTaskSchema = z.object({
   id: z.string().optional(),
@@ -46,9 +50,8 @@ export async function GET(req: NextRequest) {
 
   const tasks = await prisma.maintenanceTask.findMany({
     where: {
-      status: statusFilter && Object.values(MaintenanceStatus).includes(statusFilter)
-        ? statusFilter
-        : undefined
+      status:
+        statusFilter && Object.values(MaintenanceStatus).includes(statusFilter) ? statusFilter : undefined
     },
     include: {
       asset: true,
@@ -60,7 +63,13 @@ export async function GET(req: NextRequest) {
   });
 
   return NextResponse.json({
-    tasks,
+    tasks: tasks.map((task) =>
+      hasPermission(user.role, "finance:view") ||
+      task.createdById === user.id ||
+      task.assignedToId === user.id
+        ? task
+        : { ...task, invoiceFileUrl: null }
+    ),
     currentUser: { id: user.id, role: user.role }
   });
 }
@@ -78,23 +87,28 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  const task = await prisma.maintenanceTask.create({
-    data: {
-      assetId: parsed.data.assetId,
-      title: parsed.data.title,
-      description: parsed.data.description,
-      priority: parsed.data.priority,
-      dueDate: parsed.data.dueDate,
-      estimatedCost: parsed.data.estimatedCost,
-      assignedToId: parsed.data.assignedToId,
-      recurrenceRule: parsed.data.recurrenceRule,
-      invoiceFileUrl: parsed.data.invoiceFileUrl,
-      createdById: user.id,
-      status: MaintenanceStatus.OPEN
-    }
+  return writeAttached({
+    kind: "task",
+    url: parsed.data.invoiceFileUrl,
+    user,
+    write: async (tx) =>
+      await tx.maintenanceTask.create({
+        data: {
+          assetId: parsed.data.assetId,
+          title: parsed.data.title,
+          description: parsed.data.description,
+          priority: parsed.data.priority,
+          dueDate: parsed.data.dueDate,
+          estimatedCost: parsed.data.estimatedCost,
+          assignedToId: parsed.data.assignedToId,
+          recurrenceRule: parsed.data.recurrenceRule,
+          invoiceFileUrl: parsed.data.invoiceFileUrl,
+          createdById: user.id,
+          status: MaintenanceStatus.OPEN
+        }
+      }),
+    response: (task) => NextResponse.json({ task }, { status: 201 })
   });
-
-  return NextResponse.json({ task }, { status: 201 });
 }
 
 export async function PATCH(req: NextRequest) {
@@ -131,7 +145,10 @@ export async function PATCH(req: NextRequest) {
       parsed.data.status !== MaintenanceStatus.OPEN &&
       parsed.data.status !== task.status
     ) {
-      return NextResponse.json({ error: "Only admins can approve, complete, or reject tasks." }, { status: 403 });
+      return NextResponse.json(
+        { error: "Only admins can approve, complete, or reject tasks." },
+        { status: 403 }
+      );
     }
   }
 
@@ -152,7 +169,10 @@ export async function PATCH(req: NextRequest) {
     updateData.status = parsed.data.status;
     if (parsed.data.status === MaintenanceStatus.DONE) {
       updateData.completedAt = new Date();
-    } else if (parsed.data.status === MaintenanceStatus.OPEN || parsed.data.status === MaintenanceStatus.IN_PROGRESS) {
+    } else if (
+      parsed.data.status === MaintenanceStatus.OPEN ||
+      parsed.data.status === MaintenanceStatus.IN_PROGRESS
+    ) {
       updateData.completedAt = null;
     }
   }
@@ -181,10 +201,15 @@ export async function PATCH(req: NextRequest) {
     updateData.invoiceFileUrl = parsed.data.invoiceFileUrl;
   }
 
-  const updatedTask = await prisma.maintenanceTask.update({
-    where: { id: task.id },
-    data: updateData
+  return writeAttached({
+    kind: "task",
+    url: parsed.data.invoiceFileUrl,
+    user,
+    write: async (tx) =>
+      await tx.maintenanceTask.update({
+        where: { id: task.id },
+        data: updateData
+      }),
+    response: (updatedTask) => NextResponse.json({ task: updatedTask })
   });
-
-  return NextResponse.json({ task: updatedTask });
 }

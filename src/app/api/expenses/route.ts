@@ -1,3 +1,4 @@
+import { writeAttached } from "@/lib/documents";
 import { ExpenseCategory, Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -8,7 +9,10 @@ import { hasPermission } from "@/lib/rbac";
 const documentUrlSchema = z
   .string()
   .max(2048)
-  .refine((value) => value.startsWith("/") || /^https?:\/\//.test(value), "Document URL must be absolute or root-relative.");
+  .refine(
+    (value) => value.startsWith("/") || /^https?:\/\//.test(value),
+    "Document URL must be absolute or root-relative."
+  );
 
 const expenseSchema = z.object({
   id: z.string().optional(),
@@ -61,41 +65,46 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  const expense = parsed.data.id
-    ? await prisma.expense.update({
-        where: { id: parsed.data.id },
-        data: {
-          category: parsed.data.category,
-          title: parsed.data.title,
-          description: parsed.data.description,
-          supplier: parsed.data.supplier,
-          invoiceNumber: parsed.data.invoiceNumber,
-          amount: parsed.data.amount,
-          currency: parsed.data.currency,
-          serviceDate: parsed.data.serviceDate,
-          dueDate: parsed.data.dueDate,
-          paidDate: parsed.data.paidDate,
-          invoiceFileUrl: parsed.data.invoiceFileUrl,
-          ocrData: parsed.data.ocrData as Prisma.InputJsonValue | undefined
-        }
-      })
-    : await prisma.expense.create({
-        data: {
-          category: parsed.data.category,
-          title: parsed.data.title,
-          description: parsed.data.description,
-          supplier: parsed.data.supplier,
-          invoiceNumber: parsed.data.invoiceNumber,
-          amount: parsed.data.amount,
-          currency: parsed.data.currency,
-          serviceDate: parsed.data.serviceDate,
-          dueDate: parsed.data.dueDate,
-          paidDate: parsed.data.paidDate,
-          invoiceFileUrl: parsed.data.invoiceFileUrl,
-          ocrData: parsed.data.ocrData as Prisma.InputJsonValue | undefined,
-          createdById: user.id
-        }
-      });
-
-  return NextResponse.json({ expense }, { status: 201 });
+  return writeAttached({
+    kind: "expense",
+    url: parsed.data.invoiceFileUrl,
+    user,
+    write: async (tx) =>
+      parsed.data.id
+        ? await tx.expense.update({
+            where: { id: parsed.data.id! },
+            data: {
+              category: parsed.data.category,
+              title: parsed.data.title,
+              description: parsed.data.description,
+              supplier: parsed.data.supplier,
+              invoiceNumber: parsed.data.invoiceNumber,
+              amount: parsed.data.amount,
+              currency: parsed.data.currency,
+              serviceDate: parsed.data.serviceDate,
+              dueDate: parsed.data.dueDate,
+              paidDate: parsed.data.paidDate,
+              invoiceFileUrl: parsed.data.invoiceFileUrl,
+              ocrData: parsed.data.ocrData as Prisma.InputJsonValue | undefined
+            }
+          })
+        : await tx.expense.create({
+            data: {
+              category: parsed.data.category,
+              title: parsed.data.title,
+              description: parsed.data.description,
+              supplier: parsed.data.supplier,
+              invoiceNumber: parsed.data.invoiceNumber,
+              amount: parsed.data.amount,
+              currency: parsed.data.currency,
+              serviceDate: parsed.data.serviceDate,
+              dueDate: parsed.data.dueDate,
+              paidDate: parsed.data.paidDate,
+              invoiceFileUrl: parsed.data.invoiceFileUrl,
+              ocrData: parsed.data.ocrData as Prisma.InputJsonValue | undefined,
+              createdById: user.id
+            }
+          }),
+    response: (expense) => NextResponse.json({ expense }, { status: 201 })
+  });
 }

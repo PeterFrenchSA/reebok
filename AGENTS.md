@@ -35,8 +35,8 @@ Primary domains in this repo:
   - auth, RBAC, booking, mail, and utility logic
 - `prisma`
   - schema and seed data
-- `public/uploads`
-  - uploaded files currently served publicly
+- `PRIVATE_UPLOAD_DIR`
+  - persistent private document blobs outside the public directory
 
 ## Role Model
 
@@ -97,9 +97,7 @@ These are important and should be preserved unless there is a deliberate redesig
   - `src/components/AdminUserManager.tsx`
 
 6. Upload safety
-- Files uploaded through the app are currently public.
-- Only safe document/image types should be accepted unless file delivery is redesigned.
-- Root-relative URLs such as `/uploads/...` are valid and used by finance/maintenance flows.
+- Documents are staged privately and claimed once in the parent transaction. Downloads check current record permissions; never serve the old public directory. Use the Release 1 runbook for existing volumes and all four attachment fields.
 - See:
   - `src/app/api/uploads/route.ts`
   - `src/app/api/payments/route.ts`
@@ -252,7 +250,7 @@ These are known follow-up areas, not reasons to block normal feature work:
 - Prefer changing API and UI together when role visibility is involved.
 - Preserve existing route shapes unless there is a strong reason to change them.
 - Avoid exposing private booking/user detail to the wrong role even if the current UI does not render it.
-- If you add new uploaded file flows, reuse the existing root-relative document URL convention.
+- If you add new uploaded file flows, reuse the private upload and record-binding helpers.
 - If you add new privileged actions, add or reuse explicit RBAC permissions instead of role-checking inline everywhere.
 
 ## Deployment

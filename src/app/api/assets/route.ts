@@ -1,3 +1,4 @@
+import { writeAttached } from "@/lib/documents";
 import { AssetStatus } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -8,7 +9,10 @@ import { hasPermission } from "@/lib/rbac";
 const documentUrlSchema = z
   .string()
   .max(2048)
-  .refine((value) => value.startsWith("/") || /^https?:\/\//.test(value), "Document URL must be absolute or root-relative.");
+  .refine(
+    (value) => value.startsWith("/") || /^https?:\/\//.test(value),
+    "Document URL must be absolute or root-relative."
+  );
 
 const createAssetSchema = z.object({
   id: z.string().optional(),
@@ -45,7 +49,18 @@ export async function GET(req: NextRequest) {
     take: 500
   });
 
-  return NextResponse.json({ assets });
+  return NextResponse.json({
+    assets: assets.map((asset) => ({
+      ...asset,
+      maintenanceTasks: asset.maintenanceTasks.map((task) =>
+        hasPermission(user.role, "finance:view") ||
+        task.createdById === user.id ||
+        task.assignedToId === user.id
+          ? task
+          : { ...task, invoiceFileUrl: null }
+      )
+    }))
+  });
 }
 
 export async function POST(req: NextRequest) {
@@ -61,21 +76,26 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  const asset = await prisma.asset.create({
-    data: {
-      name: parsed.data.name,
-      category: parsed.data.category,
-      serialNumber: parsed.data.serialNumber,
-      location: parsed.data.location,
-      status: parsed.data.status,
-      purchaseDate: parsed.data.purchaseDate,
-      warrantyExpiry: parsed.data.warrantyExpiry,
-      warrantyFileUrl: parsed.data.warrantyFileUrl,
-      notes: parsed.data.notes
-    }
+  return writeAttached({
+    kind: "asset",
+    url: parsed.data.warrantyFileUrl,
+    user,
+    write: async (tx) =>
+      await tx.asset.create({
+        data: {
+          name: parsed.data.name,
+          category: parsed.data.category,
+          serialNumber: parsed.data.serialNumber,
+          location: parsed.data.location,
+          status: parsed.data.status,
+          purchaseDate: parsed.data.purchaseDate,
+          warrantyExpiry: parsed.data.warrantyExpiry,
+          warrantyFileUrl: parsed.data.warrantyFileUrl,
+          notes: parsed.data.notes
+        }
+      }),
+    response: (asset) => NextResponse.json({ asset }, { status: 201 })
   });
-
-  return NextResponse.json({ asset }, { status: 201 });
 }
 
 export async function PATCH(req: NextRequest) {
@@ -93,20 +113,25 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "Asset id is required." }, { status: 400 });
   }
 
-  const asset = await prisma.asset.update({
-    where: { id: parsed.data.id },
-    data: {
-      name: parsed.data.name,
-      category: parsed.data.category,
-      serialNumber: parsed.data.serialNumber,
-      location: parsed.data.location,
-      status: parsed.data.status,
-      purchaseDate: parsed.data.purchaseDate,
-      warrantyExpiry: parsed.data.warrantyExpiry,
-      warrantyFileUrl: parsed.data.warrantyFileUrl,
-      notes: parsed.data.notes
-    }
+  return writeAttached({
+    kind: "asset",
+    url: parsed.data.warrantyFileUrl,
+    user,
+    write: async (tx) =>
+      await tx.asset.update({
+        where: { id: parsed.data.id! },
+        data: {
+          name: parsed.data.name,
+          category: parsed.data.category,
+          serialNumber: parsed.data.serialNumber,
+          location: parsed.data.location,
+          status: parsed.data.status,
+          purchaseDate: parsed.data.purchaseDate,
+          warrantyExpiry: parsed.data.warrantyExpiry,
+          warrantyFileUrl: parsed.data.warrantyFileUrl,
+          notes: parsed.data.notes
+        }
+      }),
+    response: (asset) => NextResponse.json({ asset })
   });
-
-  return NextResponse.json({ asset });
 }

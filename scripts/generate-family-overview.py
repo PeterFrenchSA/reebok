@@ -47,7 +47,7 @@ c.setFillColor(HexColor(GREEN))
 c.rect(0, H - 142, W, 142, fill=1, stroke=0)
 c.setFillColor(HexColor("#CEE5D3"))
 c.setFont("Helvetica-Bold", 9)
-c.drawString(35, H - 31, "FAMILY QUICK GUIDE  /  NOVEMBER 2026")
+c.drawString(35, H - 31, "FAMILY QUICK GUIDE  /  DECEMBER 2026")
 c.setFillColor(HexColor("#FFFFFF"))
 c.setFont(TITLE_FONT, 28)
 c.drawString(35, H - 70, "Reebok House Manager")
@@ -93,7 +93,7 @@ for text in [
     "<b>Setup-dependent:</b> email needs working mail settings. Reminders and Sheets sync need scheduled jobs; Sheets also needs credentials and a shared workbook. Check delivery and sync status.",
     "<b>Telegram:</b> linked members/admins can check availability when the bot is configured. No bot booking, WhatsApp or AI conversation; no working automatic Airbnb/Booking.com sync.",
     "<b>Not a full accounting or governance system:</b> no verified online checkout, automatic bank reconciliation or formal quorum/outcome rules.",
-    "<b>Uploads are not private storage.</b> Anyone with a file URL can read it. Avoid sensitive documents; keep passwords and private booking links out of shared discussions."
+    "<b>Documents:</b> after the private-storage rollout, attachments require record access. Redact sensitive details and keep private booking links out of group chats."
 ]:
     y = para(text, right, y, width)
 right_bottom = y
@@ -119,7 +119,7 @@ for index, (question, answer) in enumerate(questions):
 assert min(y_left, y_right) >= 30, (y_left, y_right)
 c.setFont("Helvetica", 7.5)
 c.setFillColor(HexColor(MUTED))
-c.drawString(35, 17, "Reviewed 14 Nov 2026 | Live features depend on rollout and configuration. Ask an admin for the current website link.")
+c.drawString(35, 17, "Reviewed 10 Dec 2026 | Live features depend on rollout and configuration. Ask an admin for the current website link.")
 c.showPage()
 c.save()
 assert len(PdfReader(OUTPUT).pages) == 1

@@ -523,8 +523,15 @@ export function AdminMaintenanceWorkflow({
               <input id="asset-purchase-date" type="date" value={assetForm.purchaseDate} onChange={(event) => setAssetForm((c) => ({ ...c, purchaseDate: event.target.value }))} />
             </div>
             <div className="field">
-              <label htmlFor="asset-warranty-file">Warranty Document URL</label>
-              <input id="asset-warranty-file" value={assetForm.warrantyFileUrl} onChange={(event) => setAssetForm((c) => ({ ...c, warrantyFileUrl: event.target.value }))} />
+              <label htmlFor="asset-warranty-file">Upload warranty document</label>
+              <input id="asset-warranty-file" type="file" onChange={async (event) => {
+                const file = event.target.files?.[0];
+                if (!file) return;
+                setSaving(true);
+                try { const doc = await uploadDocument(file); setAssetForm(current => ({ ...current, warrantyFileUrl: doc.url })); }
+                catch { setState({ type: "error", message: "Document upload failed. Please retry." }); }
+                finally { setSaving(false); }
+              }} />
             </div>
           </div>
           <div className="field">
@@ -586,8 +593,15 @@ export function AdminMaintenanceWorkflow({
                 </select>
               </div>
               <div className="field">
-                <label htmlFor="task-doc-url">Supporting Document URL</label>
-                <input id="task-doc-url" value={taskForm.invoiceFileUrl} onChange={(event) => setTaskForm((c) => ({ ...c, invoiceFileUrl: event.target.value }))} />
+                <label htmlFor="task-doc-url">Upload supporting document</label>
+              <input id="task-doc-url" type="file" onChange={async (event) => {
+                const file = event.target.files?.[0];
+                if (!file) return;
+                setSaving(true);
+                try { const doc = await uploadDocument(file); setTaskForm(current => ({ ...current, invoiceFileUrl: doc.url })); }
+                catch { setState({ type: "error", message: "Document upload failed. Please retry." }); }
+                finally { setSaving(false); }
+              }} />
               </div>
             </div>
             <div className="field">
@@ -698,18 +712,7 @@ export function AdminMaintenanceWorkflow({
                           }
                         />
                       </div>
-                      <div className="field">
-                        <label>Supporting Document URL</label>
-                        <input
-                          value={taskCompletionDocs[task.id] ?? task.invoiceFileUrl ?? ""}
-                          onChange={(event) =>
-                            setTaskCompletionDocs((current) => ({
-                              ...current,
-                              [task.id]: event.target.value
-                            }))
-                          }
-                        />
-                      </div>
+
                     </div>
                     <div className="field">
                       <label>Upload Supporting Document</label>
@@ -785,18 +788,7 @@ export function AdminMaintenanceWorkflow({
                     </select>
                   </div>
                 </div>
-                <div className="field">
-                  <label>Warranty Document URL</label>
-                  <input
-                    value={edit?.warrantyFileUrl ?? asset.warrantyFileUrl ?? ""}
-                    onChange={(event) =>
-                      setAssetEdits((current) => ({
-                        ...current,
-                        [asset.id]: { ...(current[asset.id] ?? buildAssetEdit(asset)), warrantyFileUrl: event.target.value }
-                      }))
-                    }
-                  />
-                </div>
+
                 <div className="field">
                   <label>Upload Warranty Document</label>
                   <input
