@@ -22,7 +22,7 @@
     "next": "15.5.29",
     "nodemailer": "10.5.0",
     "openai": "^6.0.0",
-    "papaparse": "^5.4.1",
+    "papaparse": "^5.7.2",
     "prisma": "^6.19.3",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

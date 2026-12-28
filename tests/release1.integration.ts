@@ -7,6 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { prisma } from "../src/lib/prisma";
 import { hashBookingManageToken } from "../src/lib/booking-manage";
+import { fromCsv } from "../src/lib/csv";
 import { fromXlsxBuffer } from "../src/lib/xlsx";
 
 export async function testRelease1(
@@ -248,4 +249,14 @@ export async function testRelease1(
       assert.ok(rows.some((row) => row.title === "Original ledger" && Number(row.amount) === 42.5));
     }
   );
+  await t.test("negative amounts export as plain numbers and survive a CSV round trip", async () => {
+    await prisma.expense.create({ data: { category: "OTHER", title: "Refund fixture", amount: -42.5 } });
+    const csv = await get("/api/finance/export?entity=expenses&format=csv", "SHAREHOLDER");
+    assert.equal(csv.status, 200);
+    const refund = fromCsv(await csv.text()).find((row) => row.title === "Refund fixture");
+    assert.equal(refund?.amount, "-42.5");
+    const xlsx = await get("/api/finance/export?entity=expenses&format=xlsx", "SHAREHOLDER");
+    const rows = await fromXlsxBuffer(Buffer.from(await xlsx.arrayBuffer()));
+    assert.equal(rows.find((row) => row.title === "Refund fixture")?.amount, -42.5);
+  });
 }

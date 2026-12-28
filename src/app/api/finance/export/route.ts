@@ -20,7 +20,7 @@ function normalize(value: unknown): unknown {
     }
 
     const stringValue = String(value);
-    if (/^\d+(\.\d+)?$/.test(stringValue)) {
+    if (/^-?\d+(\.\d+)?$/.test(stringValue)) {
       return Number(stringValue);
     }
   }
